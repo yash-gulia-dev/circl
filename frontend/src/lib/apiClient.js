@@ -4,9 +4,11 @@
  * Every service module goes through this file, so once the backend
  * (Express + JWT) exists, this is the ONLY place that needs to change:
  * base URL, auth header injection, and error shape.
+ * this is indeed crazy
  */
 
-const BASE_URL = import.meta.env.VITE_API_BASE_URL || "/api";
+
+const BASE_URL = import.meta.env.VITE_API_BASE_URL || "/api"; // default to relative path for dev proxy
 
 class ApiError extends Error {
   constructor(message, status, payload) {

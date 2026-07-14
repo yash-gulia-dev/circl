@@ -1,29 +1,51 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate , Navigate} from "react-router-dom";
 import { authService } from "../services/authService";
 import AuthCard from "../components/auth/AuthCard";
 import Field from "../components/ui/Field";
 import Input from "../components/ui/Input";
 import Button from "../components/ui/Button";
+import { useAuth } from "../context/AuthContext";
 
 export default function LoginPage() {
   const navigate = useNavigate();
   const [form, setForm] = useState({ email: "", password: "" });
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
+  const { user, loading, setUser } = useAuth();
+  
 
   async function handleSubmit(e) {
     e.preventDefault();
     setSubmitting(true);
     setError(null);
     try {
-      await authService.login(form);
-      navigate("/dashboard");
-    } catch {
-      setError("Incorrect email or password.");
-      setSubmitting(false);
-    }
+const response = await authService.login(form);
+
+console.log(response);
+
+localStorage.setItem(
+  "circl_token",
+  response.token
+);
+
+setUser(response.user);
+
+navigate("/dashboard");
+    } catch (err) {
+    console.error(err);
+    setError(err.message);
+    setSubmitting(false);
+}
   }
+
+  if (loading) {
+    return <p>Loading...</p>;
+}
+
+if (user) {
+    return <Navigate to="/dashboard" replace />;
+}
 
   return (
     <AuthCard

@@ -21,6 +21,7 @@ import FindFriendsPage from "./pages/FindFriendsPage";
 import NotificationsPage from "./pages/NotificationsPage";
 import ProfilePage from "./pages/ProfilePage";
 import SettingsPage from "./pages/SettingsPage";
+import ProtectedRoute from "./components/protectedRoutes";
 
 export default function App() {
   return (
@@ -34,7 +35,7 @@ export default function App() {
       <Route path="/signup" element={<SignupPage />} />
 
       {/* Authenticated app */}
-      <Route element={<AppLayout />}>
+      <Route element={ <ProtectedRoute> <AppLayout /> </ProtectedRoute> }>
         <Route path="/dashboard" element={<DashboardPage />} />
         <Route path="/activity" element={<ActivityPage />} />
         <Route path="/calendar" element={<CalendarPage />} />
