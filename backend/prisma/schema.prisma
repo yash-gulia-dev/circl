@@ -1,0 +1,254 @@
+// Circl — Prisma schema
+// Mirrors the frontend fixtures (src/lib/fixtures.js) field-for-field
+// so the mock -> real API swap in the frontend needs no remapping.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------- Users & auth ----------
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  avatarUrl    String?
+  bio          String?
+  birthday     DateTime?
+  anniversary  DateTime?
+  lastActiveAt DateTime @default(now())
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  ownedCircles       Circle[]           @relation("CircleOwner")
+  memberships        CircleMembership[]
+  sentRequests       FriendRequest[]    @relation("Sender")
+  receivedRequests   FriendRequest[]    @relation("Receiver")
+  friendshipsA       Friendship[]       @relation("UserA")
+  friendshipsB       Friendship[]       @relation("UserB")
+  memories           Memory[]
+  checkIns           CheckIn[]
+  activities         Activity[]
+  notifications      Notification[]
+  messages           Message[]
+  importantDates     ImportantDate[]
+
+  @@map("users")
+}
+
+model ImportantDate {
+  id        String   @id @default(cuid())
+  userId    String
+  label     String // e.g. "Mom's Birthday", "Wedding Anniversary"
+  date      DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("important_dates")
+}
+
+// ---------- Friends ----------
+
+enum FriendRequestStatus {
+  pending
+  accepted
+  declined
+}
+
+model FriendRequest {
+  id         String               @id @default(cuid())
+  senderId   String
+  receiverId String
+  status     FriendRequestStatus  @default(pending)
+  createdAt  DateTime             @default(now())
+  respondedAt DateTime?
+
+  sender   User @relation("Sender", fields: [senderId], references: [id], onDelete: Cascade)
+  receiver User @relation("Receiver", fields: [receiverId], references: [id], onDelete: Cascade)
+
+  @@unique([senderId, receiverId])
+  @@map("friend_requests")
+}
+
+// Materialized friendship once a request is accepted — keeps friend
+// list reads O(1) instead of walking accepted requests both ways.
+model Friendship {
+  id        String   @id @default(cuid())
+  userAId   String
+  userBId   String
+  createdAt DateTime @default(now())
+
+  userA User @relation("UserA", fields: [userAId], references: [id], onDelete: Cascade)
+  userB User @relation("UserB", fields: [userBId], references: [id], onDelete: Cascade)
+
+  @@unique([userAId, userBId])
+  @@map("friendships")
+}
+
+// ---------- Circles ----------
+
+model Circle {
+  id          String   @id @default(cuid())
+  name        String
+  type        String // Family, Friends, Work, College Friends, Roommates, Custom
+  description String?
+  emoji       String   @default("💛")
+  coverUrl    String?
+  ownerId     String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  owner       User               @relation("CircleOwner", fields: [ownerId], references: [id])
+  memberships CircleMembership[]
+  memories    Memory[]
+  events      Event[]
+  messages    Message[]
+  activities  Activity[]
+
+  @@map("circles")
+}
+
+enum CircleRole {
+  owner
+  member
+}
+
+model CircleMembership {
+  id       String     @id @default(cuid())
+  userId   String
+  circleId String
+  role     CircleRole @default(member)
+  joinedAt DateTime   @default(now())
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  circle Circle @relation(fields: [circleId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, circleId])
+  @@map("circle_memberships")
+}
+
+// ---------- Memories ----------
+
+model Memory {
+  id         String   @id @default(cuid())
+  circleId   String
+  uploaderId String
+  imageUrl   String
+  caption    String?
+  createdAt  DateTime @default(now())
+
+  circle   Circle @relation(fields: [circleId], references: [id], onDelete: Cascade)
+  uploader User   @relation(fields: [uploaderId], references: [id])
+
+  @@map("memories")
+}
+
+// ---------- Calendar / events ----------
+
+enum EventType {
+  event
+  birthday
+  anniversary
+}
+
+model Event {
+  id          String    @id @default(cuid())
+  circleId    String?
+  createdById String
+  title       String
+  type        EventType @default(event)
+  date        DateTime
+  createdAt   DateTime  @default(now())
+
+  circle Circle? @relation(fields: [circleId], references: [id], onDelete: Cascade)
+
+  @@map("events")
+}
+
+// ---------- Daily check-in ----------
+
+model CheckIn {
+  id        String   @id @default(cuid())
+  userId    String
+  mood      String // matches a fixed emoji/mood key from the frontend picker
+  note      String?
+  day       DateTime @db.Date // calendar day, normalized to midnight UTC
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // one check-in per user per calendar day
+  @@unique([userId, day])
+  @@map("check_ins")
+}
+
+// ---------- Chat ----------
+
+model Message {
+  id        String   @id @default(cuid())
+  circleId  String
+  senderId  String
+  content   String?
+  imageUrl  String?
+  createdAt DateTime @default(now())
+
+  circle Circle @relation(fields: [circleId], references: [id], onDelete: Cascade)
+  sender User   @relation(fields: [senderId], references: [id])
+
+  @@map("messages")
+}
+
+// ---------- Activity feed ----------
+
+enum ActivityType {
+  checkin
+  memory
+  joined_circle
+  birthday_reminder
+  event_created
+}
+
+model Activity {
+  id        String       @id @default(cuid())
+  circleId  String?
+  actorId   String
+  type      ActivityType
+  message   String?
+  metadata  Json?
+  createdAt DateTime     @default(now())
+
+  actor  User    @relation(fields: [actorId], references: [id])
+  circle Circle? @relation(fields: [circleId], references: [id], onDelete: Cascade)
+
+  @@map("activities")
+}
+
+// ---------- Notifications ----------
+
+enum NotificationType {
+  friend_request
+  joined_circle
+  new_memory
+  upcoming_birthday
+  upcoming_event
+}
+
+model Notification {
+  id        String           @id @default(cuid())
+  userId    String
+  type      NotificationType
+  message   String
+  read      Boolean          @default(false)
+  createdAt DateTime         @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("notifications")
+}
