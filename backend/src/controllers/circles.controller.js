@@ -80,6 +80,7 @@ export const createCircle = asyncHandler(async (req, res) => {
 });
 
 // POST /circles/:id/members  { userId }
+// brilliant code honestly
 export const addMember = asyncHandler(async (req, res) => {
   const { id: circleId } = req.params;
   const { userId: newMemberId } = req.body;

@@ -1,13 +1,10 @@
-import { mockResolve } from "../lib/mockAdapter";
-import { notifications } from "../lib/fixtures";
-// import { apiClient } from "../lib/apiClient";
+import { apiClient } from "../lib/apiClient";
 
 export const notificationsService = {
   // GET /notifications
-  getNotifications: () => mockResolve(notifications),
-  // => apiClient.get("/notifications")
+  getNotifications: () => apiClient.get("/notifications"),
+
 
   // PATCH /notifications/:id/read
-  markAsRead: (id) => mockResolve({ id, read: true }),
-  // => apiClient.patch(`/notifications/${id}/read`)
+  markAsRead: (id) => apiClient.patch(`/notifications/${id}/read`),
 };

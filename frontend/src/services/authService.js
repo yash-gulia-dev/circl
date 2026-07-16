@@ -1,5 +1,3 @@
-import { mockResolve } from "../lib/mockAdapter";
-import { currentUser } from "../lib/fixtures";
 import { apiClient } from "../lib/apiClient";
 
 export const authService = {

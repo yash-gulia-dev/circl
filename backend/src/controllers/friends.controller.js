@@ -100,16 +100,22 @@ export const acceptFriendRequest = asyncHandler(async (req, res) => {
 // PATCH /friends/requests/:id/decline
 export const declineFriendRequest = asyncHandler(async (req, res) => {
   const { id } = req.params;
-  const request = await prisma.friendRequest.findUnique({ where: { id } });
+
+  const request = await prisma.friendRequest.findUnique({
+    where: { id },
+  });
+
   if (!request || request.receiverId !== req.userId) {
     throw ApiError.notFound("Friend request not found.");
   }
 
-  const updated = await prisma.friendRequest.update({
+  await prisma.friendRequest.delete({
     where: { id },
-    data: { status: "declined", respondedAt: new Date() },
   });
-  res.json(updated);
+
+  res.json({
+    message: "Friend request declined.",
+  });
 });
 
 // DELETE /friends/:id
