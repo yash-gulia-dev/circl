@@ -5,7 +5,7 @@ import Textarea from "../ui/Textarea";
 import { moodOptions } from "../../lib/fixtures";
 import { checkinsService } from "../../services/checkinsService";
 
-export default function CheckInModal({ open, onClose, onSuccess }) {
+export default function  ({ open, onClose, onSuccess , circleId }) {
   const [mood, setMood] = useState(null);
   const [note, setNote] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -20,7 +20,7 @@ export default function CheckInModal({ open, onClose, onSuccess }) {
     setSubmitting(true);
     setError(null);
     try {
-      await checkinsService.createCheckIn({ mood, note });
+      await checkinsService.createCheckIn( circleId , { mood, note });
       setMood(null);
       setNote("");
       onSuccess?.();

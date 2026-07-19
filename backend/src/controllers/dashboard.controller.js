@@ -44,3 +44,45 @@ export const getRecentActivity = asyncHandler(async (req, res) => {
     }))
   );
 });
+
+export const getCircleActivity = asyncHandler(async (req, res) => {
+  const { circleId } = req.params;
+  const limit = Number(req.query.limit) || 10;
+
+  const activities = await prisma.activity.findMany({
+    where: {
+      circleId,
+      circle: {
+        memberships: {
+          some: {
+            userId: req.userId,
+          },
+        },
+      },
+    },
+    include: {
+      actor: {
+        select: {
+          id: true,
+          name: true,
+          avatarUrl: true,
+        },
+      },
+    },
+    orderBy: {
+      createdAt: "desc",
+    },
+    take: limit,
+  });
+
+  res.json(
+    activities.map((a) => ({
+      id: a.id,
+      type: a.type,
+      actor: a.actor,
+      message: a.message,
+      thumbnailUrl: a.metadata?.thumbnailUrl ?? null,
+      createdAt: a.createdAt.toISOString(),
+    }))
+  );
+});

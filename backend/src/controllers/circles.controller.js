@@ -8,19 +8,34 @@ import { assertCircleMember as assertMember } from "../utils/assertCircleMember.
 
 // GET /circles — every circle the current user belongs to
 export const listCircles = asyncHandler(async (req, res) => {
-  const memberships = await prisma.circleMembership.findMany({
-    where: { userId: req.userId },
-    include: { circle: { include: { _count: { select: { memberships: true } } } } },
-    orderBy: { joinedAt: "desc" },
-  });
-
+const memberships = await prisma.circleMembership.findMany({
+  where: { userId: req.userId },
+  include: {
+    circle: {
+      include: {
+        _count: {
+          select: {
+            memberships: true,
+          },
+        },
+        memories: {
+          orderBy: {
+            createdAt: "desc",
+          },
+          take: 1,
+        },
+      },
+    },
+  },
+  orderBy: { joinedAt: "desc" },
+});
   const circles = await Promise.all(
     memberships.map(async ({ circle }) => ({
       id: circle.id,
       name: circle.name,
       type: circle.type,
       emoji: circle.emoji,
-      coverUrl: circle.coverUrl,
+coverUrl: circle.memories[0]?.imageUrl ?? circle.coverUrl,
       memberCount: circle._count.memberships,
       streak: await getCircleStreak(circle.id),
     }))
@@ -31,11 +46,11 @@ export const listCircles = asyncHandler(async (req, res) => {
 
 // GET /circles/:id — full detail for the circle page
 export const getCircleById = asyncHandler(async (req, res) => {
-  const { id } = req.params;
-  await assertMember(id, req.userId);
+  const { circleId  } = req.params;
+  await assertMember(circleId, req.userId); 
 
   const circle = await prisma.circle.findUnique({
-    where: { id },
+    where: { id : circleId },
     include: {
       owner: { select: { id: true, name: true, avatarUrl: true } },
       memberships: {
@@ -53,7 +68,7 @@ export const getCircleById = asyncHandler(async (req, res) => {
     type: circle.type,
     description: circle.description,
     emoji: circle.emoji,
-    coverUrl: circle.coverUrl,
+coverUrl: circle.coverUrl,
     owner: circle.owner,
     members: circle.memberships.map((m) => ({ ...m.user, role: m.role })),
     memoryCount: circle._count.memories,

@@ -104,6 +104,7 @@ model Circle {
   ownerId     String
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+checkIns CheckIn[]
 
   owner       User               @relation("CircleOwner", fields: [ownerId], references: [id])
   memberships CircleMembership[]
@@ -177,15 +178,17 @@ model Event {
 model CheckIn {
   id        String   @id @default(cuid())
   userId    String
-  mood      String // matches a fixed emoji/mood key from the frontend picker
+  circleId  String
+  mood      String
   note      String?
-  day       DateTime @db.Date // calendar day, normalized to midnight UTC
+  day       DateTime @db.Date
   createdAt DateTime @default(now())
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  circle Circle @relation(fields: [circleId], references: [id], onDelete: Cascade)
 
-  // one check-in per user per calendar day
-  @@unique([userId, day])
+  // one check-in per user, per circle, per calendar day
+  @@unique([userId, circleId, day])
   @@map("check_ins")
 }
 

@@ -1,10 +1,11 @@
 import { apiClient } from "../lib/apiClient";
 
 export const checkinsService = {
-  // GET /checkins/today
-  getTodayCheckIn: () => apiClient.get("/checkins/today"),
+  // GET /circles/:circleId/checkins/today
+  getTodayCheckIn: (circleId) =>
+    apiClient.get(`/circles/${circleId}/checkins/today`),
 
-  // POST /checkins
-  createCheckIn: (payload) =>
-    apiClient.post("/checkins", payload),
+  // POST /circles/:circleId/checkins
+  createCheckIn: (circleId, payload) =>
+    apiClient.post(`/circles/${circleId}/checkins`, payload),
 };

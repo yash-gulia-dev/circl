@@ -8,6 +8,7 @@ import CircleHeader from "../components/circle/CircleHeader";
 import QuickActions from "../components/circle/QuickActions";
 import ActivityItem from "../components/dashboard/ActivityItem";
 import UpcomingEventItem from "../components/dashboard/UpcomingEventItem";
+import { eventsService } from "../services/eventsService";
 import CheckInModal from "../components/checkin/CheckInModal";
 import Panel from "../components/ui/Panel";
 import Skeleton from "../components/ui/Skeleton";
@@ -19,6 +20,10 @@ export default function CirclePage() {
   const { circleId } = useParams();
   const [checkInOpen, setCheckInOpen] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
+  const { data: events, status: eventsStatus } = useFetch(
+    () => eventsService.getUpcomingEvents(7),
+    []
+  );
   const {
   data: friends = [],
   status: friendsStatus,
@@ -110,9 +115,9 @@ return (
       {/* Right Column */}
       <div className="space-y-6">
 
-<Panel title={`Members (${circle.members.length})`}>
+<Panel title={`Members (${circle?.members?.length ?? 0})`}>
   <div className="space-y-3">
-    {circle.members.map((member) => (
+    {(circle?.members ?? []).map((member) => (
       <div
         key={member.id}
         className="flex items-center justify-between rounded-xl border border-base-700 p-3"
@@ -172,27 +177,50 @@ return (
   + Invite Friend
 </Button>
 
-        <Panel title="Upcoming Event">
-          {circle.upcomingEvent ? (
-            <UpcomingEventItem event={circle.upcomingEvent} />
-          ) : (
-            <EmptyState
-              icon={CalendarDays}
-              title="Nothing scheduled"
-              description="Plan a get-together and it'll show up here."
-            />
-          )}
-        </Panel>
+                 <Panel title="Upcoming Events" viewAllHref="/calendar">
+                   {eventsStatus === "loading" && (
+                     <div className="space-y-3 pt-3">
+                       {Array.from({ length: 3 }).map((_, i) => (
+                         <Skeleton key={i} className="h-11 w-full" />
+                       ))}
+                     </div>
+                   )}
+                   {eventsStatus === "success" && events.length > 0 && (
+                     <div className="divide-y divide-base-700/60">
+                       {events.map((event) => (
+                         <UpcomingEventItem key={event.id} event={event} />
+                       ))}
+                     </div>
+                   )}
+                   {eventsStatus === "success" && events.length === 0 && (
+                     <EmptyState
+                       icon={CalendarDays}
+                       title="Nothing coming up"
+                       description="Birthdays, anniversaries, and events will appear here."
+                     />
+                   )}
+                   <Button
+                     as="a"
+                     href="/calendar"
+                     variant="secondary"
+                     size="sm"
+                     className="mt-3 w-full"
+                   >
+                     <CalendarDays size={15} />
+                     View Calendar
+                   </Button>
+                 </Panel>
 
       </div>
 
     </div>
 
-    <CheckInModal
-      open={checkInOpen}
-      onClose={() => setCheckInOpen(false)}
-      onSuccess={refetchActivity}
-    />
+<CheckInModal
+  open={checkInOpen}
+  onClose={() => setCheckInOpen(false)}
+  onSuccess={refetchActivity}
+  circleId={circleId}
+/>
   </div>
 );
 }

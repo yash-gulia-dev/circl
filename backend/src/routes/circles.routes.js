@@ -10,14 +10,19 @@ import {
 import { createCircleSchema } from "../validators/circle.validator.js";
 import memoriesRouter from "./memories.routes.js";
 import chatRouter from "./chat.routes.js";
+import { getCircleActivity } from "../controllers/dashboard.controller.js";
+import checkinsRouter  from "./checkins.routes.js";
 
-const router = Router();
+
+const router = Router({ mergeParams: true }); // Because circleId belongs to the parent router
 router.use(requireAuth);
 
 router.get("/", listCircles);
 router.post("/", validateBody(createCircleSchema), createCircle);
-router.get("/:id", getCircleById);
-router.post("/:id/members", addMember);
+router.get("/:circleId/activity", getCircleActivity);
+      router.get("/:circleId", getCircleById);
+router.post("/:circleId/members", addMember);
+router.use("/:circleId/checkins", checkinsRouter);
 
 // nested resources — /circles/:circleId/memories, /circles/:circleId/messages
 router.use("/:circleId/memories", memoriesRouter);
