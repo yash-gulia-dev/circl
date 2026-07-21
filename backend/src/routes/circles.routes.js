@@ -28,4 +28,4 @@ router.use("/:circleId/checkins", checkinsRouter);
 router.use("/:circleId/memories", memoriesRouter);
 router.use("/:circleId/messages", chatRouter);
 
-export default router;
+export default router; 

@@ -11,6 +11,8 @@ import Skeleton from "../components/ui/Skeleton";
 import EmptyState from "../components/ui/EmptyState";
 import { MessageCircle } from "lucide-react";
 
+import { socket } from "../socket";
+
 export default function ChatPage() {
   const { circleId } = useParams();
   const { data: circle } = useFetch(() => circlesService.getCircleById(circleId), [circleId]);
@@ -29,6 +31,39 @@ export default function ChatPage() {
     if (initialMessages) setMessages(initialMessages);
   }, [initialMessages]);
 
+useEffect(() => {
+  if (!circleId) return;
+
+  socket.auth = {
+    token: localStorage.getItem("circl_token"),
+  };
+
+  if (!socket.connected) {
+    socket.connect();
+  }
+
+  socket.emit("join-circle", circleId);
+
+  return () => {
+    socket.emit("leave-circle", circleId);
+    socket.disconnect();
+  };
+}, [circleId]);
+
+useEffect(() => {
+  function handleNewMessage(message) {
+    if (message.circleId !== circleId) return;
+
+    setMessages((prev) => [...prev, message]);
+  }
+
+  socket.on("new-message", handleNewMessage);
+
+  return () => {
+    socket.off("new-message", handleNewMessage);
+  };
+}, [circleId]);
+
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, typingUser]);
@@ -36,47 +71,14 @@ export default function ChatPage() {
   useEffect(() => () => timeoutsRef.current.forEach(clearTimeout), []);
 
   async function handleSend({ content }) {
-    setSending(true);
-    const optimistic = {
-      id: `tmp_${Date.now()}`,
-      content,
-      imageUrl: null,
-      sender: { id: currentUser.id, name: "You", avatarUrl: currentUser.avatarUrl },
-      createdAt: new Date().toISOString(),
-    };
-    setMessages((prev) => [...prev, optimistic]);
+  setSending(true);
 
-    try {
-      const saved = await chatService.sendMessage(circleId, { content });
-      setMessages((prev) => prev.map((m) => (m.id === optimistic.id ? saved : m)));
-
-      // Demo-only: simulates a circle member replying so the typing
-      // indicator has something to show before real-time chat (sockets)
-      // exists. Remove once actual multi-user messages arrive over the wire.
-      const otherMembers = (circle?.members ?? []).filter((m) => m.id !== currentUser.id);
-      if (otherMembers.length > 0) {
-        const replier = otherMembers[Math.floor(Math.random() * otherMembers.length)];
-        timeoutsRef.current.push(
-          setTimeout(() => setTypingUser(replier), 900),
-          setTimeout(() => {
-            setTypingUser(null);
-            setMessages((prev) => [
-              ...prev,
-              {
-                id: `demo_${Date.now()}`,
-                content: "👍",
-                imageUrl: null,
-                sender: replier,
-                createdAt: new Date().toISOString(),
-              },
-            ]);
-          }, 2600)
-        );
-      }
-    } finally {
-      setSending(false);
-    }
+  try {
+    await chatService.sendMessage(circleId, { content });
+  } finally {
+    setSending(false);
   }
+}
 
   return (
     <div className="mx-auto flex h-[calc(100vh-8.5rem)] max-w-3xl flex-col overflow-hidden rounded-2xl border border-base-700 bg-base-900">

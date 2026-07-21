@@ -14,6 +14,8 @@ import checkinsRoutes from "./routes/checkins.routes.js";
 
 import { notFoundHandler, errorHandler } from "./middleware/errorHandler.js";
 
+import messageRoutes from "./routes/chat.routes.js";
+
 export const app = express();
 
 app.use(helmet());
@@ -31,6 +33,7 @@ app.use("/events", eventsRoutes);
 app.use("/notifications", notificationsRoutes);
 app.use("/dashboard", dashboardRoutes);
 app.use("/checkins", checkinsRoutes);
+app.use("/messages", messageRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

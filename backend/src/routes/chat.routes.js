@@ -5,6 +5,7 @@ import { listMessages, createMessage } from "../controllers/chat.controller.js";
 import { createMessageSchema } from "../validators/message.validator.js";
 
 const router = Router({ mergeParams: true });
+
 router.use(requireAuth);
 
 router.get("/", listMessages);

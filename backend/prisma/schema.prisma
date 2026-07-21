@@ -13,7 +13,7 @@ datasource db {
 
 // ---------- Users & auth ----------
 
-model User {
+model User { 
   id           String   @id @default(cuid())
   name         String
   email        String   @unique
@@ -196,15 +196,19 @@ model CheckIn {
 
 model Message {
   id        String   @id @default(cuid())
+
   circleId  String
   senderId  String
-  content   String?
-  imageUrl  String?
+
+  content   String
+
   createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   circle Circle @relation(fields: [circleId], references: [id], onDelete: Cascade)
-  sender User   @relation(fields: [senderId], references: [id])
+  sender User @relation(fields: [senderId], references: [id])
 
+  @@index([circleId, createdAt])
   @@map("messages")
 }
 
